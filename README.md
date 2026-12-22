@@ -1,157 +1,351 @@
-# DroneVision AI
-### End-to-end aerial traffic object detection and analytics
+<div align="center">
 
-Built by **Arif Miah** · Python · YOLO11n · FastAPI · Streamlit · Docker
+# 🚁 DroneVision AI
 
-DroneVision AI is an aerial imagery research prototype that detects ten VisDrone object classes and estimates vehicle and people counts from a single image. The API runs CPU inference and the dashboard provides annotated images, class distributions, bounding boxes and downloadable reports.
+### Aerial Traffic Object Detection & Vehicle Counting
 
-> V1 is a baseline, not a validated operational traffic monitoring system. Small and crowded objects are frequently missed. Counts are per-image detections, not unique tracked vehicles or people.
+An end-to-end computer vision application that turns drone imagery into annotated detections, vehicle counts and downloadable analytics using YOLO11n, FastAPI and Streamlit.
 
-## Architecture
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![YOLO](https://img.shields.io/badge/YOLO11n-Detection-6C48FF)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
+![CI](https://github.com/arif-miah-ai/dronevision-ai/actions/workflows/ci.yml/badge.svg)
 
-```text
-Image upload -> Streamlit -> HTTP multipart -> FastAPI
-                                           -> YOLO11n CPU
-                                           -> counts + bounding boxes + JPEG
-             <- analytics, CSV, JSON, annotated image
+[**Live Dashboard**](https://dronevision-ai-p.streamlit.app/) · [**Live API**](https://dronevision-ai.onrender.com/) · [**Swagger Docs**](https://dronevision-ai.onrender.com/docs) · [**Health Check**](https://dronevision-ai.onrender.com/health)
+
+</div>
+
+---
+
+## Overview
+
+DroneVision AI demonstrates a complete machine learning workflow: dataset preparation, transfer learning, model evaluation, CPU inference, REST API development, interactive analytics, automated tests and cloud deployment.
+
+The application detects objects in aerial road images, estimates vehicle and pedestrian counts, visualizes confidence scores and bounding boxes, and exports the results for further analysis.
+
+> **Research prototype:** V1 is a lightweight baseline. Small, occluded and crowded objects may be missed or misclassified. Detected counts are estimates for a single image, not verified traffic statistics or unique vehicle tracks.
+
+## Live application — real screenshots
+
+All screenshots below are the actual application and API interface captured during project testing, stored in this repository.
+
+### 1. Detection workspace
+
+Upload a JPG, PNG or WebP image, adjust confidence and NMS IoU thresholds, and check the backend connection.
+
+![DroneVision AI dashboard and image uploader](screenshort/Screenshot%202026-12-22%20172516.png)
+
+### 2. Original image vs. model prediction
+
+The dashboard displays the original aerial image beside the annotated YOLO output with class names and confidence scores.
+
+![Real aerial traffic prediction with bounding boxes](screenshort/predication-image.png)
+
+**Observed example — one image**
+
+| Metric | Actual displayed output |
+|---|---:|
+| Detected objects | 38 |
+| Detected vehicles | 38 |
+| Detected people | 0 |
+| Reported inference time | 1,008 ms |
+
+These are results for the displayed image, not dataset-level accuracy or a guaranteed latency benchmark. Zero detected people does not establish that no people are present.
+
+### 3. Detection analytics and downloadable reports
+
+![Actual class distribution, detection details and export controls](screenshort/perfomance-image.png)
+
+The application reports class-wise counts, object confidence, bounding box coordinates and download options for annotated images, CSV detections and JSON reports.
+
+## Key features
+
+- **10-class aerial object detection** powered by a trained YOLO11n checkpoint.
+- **Image-based traffic analysis** with estimated vehicle and people counts.
+- **Interactive confidence and IoU controls** for adjusting detection output.
+- **Visual comparison** of original and annotated images.
+- **Analytics and reports** including class distribution, bounding boxes, confidence and CSV/JSON export.
+- **FastAPI backend** exposing six REST endpoints with optional API-key authentication.
+- **Lightweight Streamlit frontend** separated from the model runtime by HTTP requests.
+- **Cloud deployment** via Render and Streamlit Community Cloud.
+- **Docker and automated testing** with GitHub Actions configuration.
+
+## System architecture
+
+```mermaid
+flowchart LR
+    A[Image upload] --> B[Streamlit dashboard]
+    B -->|Multipart HTTP request| C[FastAPI on Render]
+    C --> D[Image validation and preprocessing]
+    D --> E[YOLO11n CPU inference]
+    E --> F[Bounding boxes and class counts]
+    F --> G[Annotated JPEG and JSON]
+    G --> B
+    B --> H[Analytics and CSV / JSON / image export]
 ```
 
-The frontend uses only HTTP requests: PyTorch and Ultralytics are installed only in the backend. This keeps Streamlit Community Cloud lightweight.
+The frontend is deployed independently and does not require PyTorch. The backend loads the trained checkpoint on demand and serializes model inference.
 
-## Model and dataset
+## Dataset and model training
 
-- Dataset: [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset)
-- Training: 2,000-image subset, 20 epochs, 640 resolution, AdamW, Google Colab T4.
-- Checkpoint: actual V1 best.pt from the supplied training archive (best epoch 19).
-- Classes: pedestrian, people, bicycle, car, van, truck, tricycle, awning-tricycle, bus, motor.
-- Validation (epoch 19): precision 33.47%, recall 25.48%, mAP50 21.84%, mAP50–95 11.98%.
-- Test mAP50 18.3% (rounded, read from supplied test PR SVG). Other test headline metrics were not supplied and remain null in metrics.json.
-- Training history and plots are included. The original dataset and last.pt are not required for local inference.
-- Model bundle integrity verified; real inference has not been run in the build environment.
+| Item | Configuration |
+|---|---|
+| Dataset | [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) |
+| Task | Multi-class object detection |
+| Training images used in V1 | 2,000 of 6,471 available |
+| Validation images | 548 |
+| Test images | 1,610 |
+| Model | YOLO11n, transfer learning |
+| Training epochs | 20 |
+| Best epoch | 19 |
+| Image size | 640 × 640 |
+| Batch size | 8 |
+| Optimizer | AdamW |
+| Training environment | Google Colab, Tesla T4 |
+| Checkpoint | [models/best.pt](models/best.pt) (~5.48 MB) |
 
-## 1. Local setup (Windows, Anaconda Prompt)
+<details>
+<summary><strong>Supported object classes</strong></summary>
 
-Extract this ZIP, open an Anaconda Prompt in the extracted project folder (the directory containing app.py and Dockerfile). Python 3.12 is recommended. On your 4 GB laptop, close other heavy applications and use CPU, one worker.
+| ID | Class | ID | Class |
+|---:|---|---:|---|
+| 0 | Pedestrian | 5 | Truck |
+| 1 | People | 6 | Tricycle |
+| 2 | Bicycle | 7 | Awning-tricycle |
+| 3 | Car | 8 | Bus |
+| 4 | Van | 9 | Motor |
 
-```bat
+</details>
+
+## Model evaluation
+
+### Validation performance — best epoch 19
+
+| Metric | Result |
+|---|---:|
+| Precision | 33.47% |
+| Recall | 25.48% |
+| mAP@0.50 | 21.84% |
+| mAP@0.50:0.95 | 11.98% |
+
+The held-out test PR curve reports **mAP@0.50 = 18.3%** (rounded). Other headline test metrics were not available in the supplied evaluation report; they are intentionally left unreported.
+
+### Training history and held-out evaluation
+
+| Training curves | Test precision–recall curve |
+|---|---|
+| ![Training history](results/training/results.svg) | ![Test precision recall curve](results/test_evaluation/BoxPR_curve.svg) |
+
+Additional evaluation artifacts: [training results CSV](results/training/results.csv), [metrics JSON](results/metrics.json), [normalized test confusion matrix](results/test_evaluation/confusion_matrix_normalized.svg), [F1-confidence curve](results/test_evaluation/BoxF1_curve.svg).
+
+The V1 results establish a transparent baseline rather than production-grade detection accuracy. Further training on the complete dataset and higher-resolution small-object detection experiments are planned.
+
+## REST API
+
+**Base URL:** `https://dronevision-ai.onrender.com`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | API information |
+| GET | `/health` | Check model-file availability |
+| GET | `/model-info` | Model and evaluation metadata |
+| GET | `/classes` | Supported object classes |
+| POST | `/predict` | Detections, counts and annotated image |
+| POST | `/count` | Detections and counts without image payload |
+
+### Swagger interface
+
+![Actual FastAPI Swagger API endpoints](screenshort/swer-1.png)
+
+<details>
+<summary>View request and response schemas</summary>
+
+![Actual OpenAPI request and response schemas](screenshort/swer-2.png)
+
+</details>
+
+### Prediction request example
+
+The API accepts a multipart image upload (JPEG, PNG or WebP), with optional `confidence` and `iou` form fields. The configured maximum upload size is 8 MB.
+
+For deployments where API authentication is enabled, send your configured key in the `X-API-Key` header.
+
+```bash
+curl -X POST "http://127.0.0.1:8000/predict" \
+  -F "file=@traffic.png" \
+  -F "confidence=0.25" \
+  -F "iou=0.70"
+```
+
+For the cloud deployment, replace the URL with the live API endpoint and supply `-H "X-API-Key: $DRONE_API_KEY"` from your own authorized environment. Never publish the key.
+
+The response includes model version, image dimensions, inference time, detection boxes, confidence scores, class counts and an annotated image encoded as Base64 for `/predict`.
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Model development | Python, PyTorch, Ultralytics YOLO11n |
+| Image processing | Pillow, YOLO preprocessing |
+| Backend | FastAPI, Pydantic, Uvicorn |
+| Dashboard | Streamlit, pandas, Requests |
+| Packaging | Docker, Docker Compose |
+| Deployment | Render, Streamlit Community Cloud |
+| Quality assurance | unittest, FastAPI TestClient, GitHub Actions |
+| Training | Google Colab |
+
+## Project structure
+
+```text
+dronevision-ai/
+├── api/                         # REST endpoints and schemas
+│   ├── main.py
+│   ├── schemas.py
+│   └── dependencies.py
+├── src/                         # Inference and image-processing logic
+│   ├── config.py
+│   ├── inference.py
+│   ├── preprocessing.py
+│   ├── counting.py
+│   └── visualization.py
+├── models/
+│   └── best.pt                  # Trained V1 checkpoint
+├── configs/
+│   ├── classes.json
+│   └── inference.json
+├── results/                     # Evaluation metrics and plots
+├── screenshort/                 # Actual application screenshots
+├── notebooks/                   # Training provenance
+├── scripts/
+│   └── smoke_test.py
+├── tests/
+├── docs/
+├── .github/workflows/ci.yml
+├── .streamlit/
+├── app.py                       # Streamlit frontend
+├── requirements.txt
+├── requirements-api.txt
+├── requirements-test.txt
+├── Dockerfile
+├── Dockerfile.streamlit
+├── compose.yaml
+├── render.yaml
+└── README.md
+```
+
+## Getting started locally
+
+### 1. Clone and create a Python environment
+
+```bash
+git clone https://github.com/arif-miah-ai/dronevision-ai.git
+cd dronevision-ai
 conda create -n dronevision-ai python=3.12 -y
 conda activate dronevision-ai
+```
+
+### 2. Install CPU-compatible dependencies
+
+```bash
 python -m pip install --upgrade pip
 python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements-api.txt
 python -m pip install -r requirements.txt
 python -m pip install -r requirements-test.txt
-code .
 ```
 
-The Ultralytics pin is the training-log version 8.4.253. If the installer cannot find it or reports a Torch compatibility problem, preserve the checkpoint and share the error; do not randomly downgrade the model loader. The CPU wheel installation needs internet access and disk space. If code is not on PATH, open the folder with VS Code's File > Open Folder. Select the dronevision-ai interpreter in VS Code.
+The trained checkpoint is included; no dataset download or GPU is needed for inference.
 
-```bat
-python -m unittest discover -s tests -v
-```
+### 3. Start the backend
 
-Optional real model smoke test (use your own authorized aerial image):
-```bat
-python -m scripts.smoke_test "C:\path\to\your_image.jpg"
-```
-
-## 2. Run FastAPI
-
-Terminal 1 (activated environment, project root):
-
-```bat
+```bash
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000/docs and test POST /predict with an image. The checkpoint loads on the first prediction. /health checks checkpoint-file presence, not successful inference.
+Open [local Swagger documentation](http://127.0.0.1:8000/docs).
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | / | API overview |
-| GET | /health | Check checkpoint file exists |
-| GET | /model-info | Architecture, inference size and evaluation |
-| GET | /classes | Class mapping |
-| POST | /predict | Multipart image + confidence + iou, returns detections and annotated image |
-| POST | /count | Same detections/counts without image payload |
+### 4. Start the dashboard in a second terminal
 
-POST upload field: file; optional form fields: confidence (default .25), iou (default .7). JPEG, PNG or WebP, max 8 MB and 16 million pixels. Configure DRONE_API_KEY to require the X-API-Key request header on inference endpoints.
-
-## 3. Run Streamlit
-
-Terminal 2 (activate the same environment):
-
-```bat
+```bash
 conda activate dronevision-ai
 python -m streamlit run app.py
 ```
 
-Open http://localhost:8501. The default API URL is http://127.0.0.1:8000. Upload your own image and click Run detection. Adjust the threshold and download the output files. Both terminals must stay running.
+Open [http://localhost:8501](http://localhost:8501). Keep the backend running.
 
-## 4. Docker (optional; use a machine with adequate memory)
+For an optional standalone smoke test:
 
-Docker Desktop must be installed and running. Local native execution is recommended on 4 GB RAM.
+```bash
+python -m scripts.smoke_test path/to/traffic.jpg
+```
+
+A Bangla setup guide is available in [docs/START_HERE_BANGLA.md](docs/START_HERE_BANGLA.md).
+
+## Docker and cloud deployment
+
+### Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
-Open localhost:8000/docs and localhost:8501. Both containers use CPU. Stop with docker compose down. To run API only: docker build -t dronevision-api . then docker run --rm -p 8000:8000 dronevision-api
+| Service | Local address |
+|---|---|
+| Backend | http://localhost:8000/docs |
+| Frontend | http://localhost:8501 |
 
-## 5. GitHub
+Stop both containers with `docker compose down`.
 
-Review dataset and model license obligations before publishing model weights or images. Create a **private** repository initially called dronevision-ai. In the project root, run:
+### Hosted services
 
-```bash
-git init
-git add .
-git commit -m "Initial DroneVision AI baseline"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/dronevision-ai.git
-git push -u origin main
-```
+| Service | Platform | Link |
+|---|---|---|
+| Frontend | Streamlit Community Cloud | [Open application](https://dronevision-ai-p.streamlit.app/) |
+| Backend | Render (Docker) | [Open FastAPI](https://dronevision-ai.onrender.com/) |
+| API documentation | Swagger | [Open docs](https://dronevision-ai.onrender.com/docs) |
 
-The checkpoint is only ~5.48 MB and can use normal Git. Dataset-derived sample images and batch previews are ignored by default; leave them private unless you have permission. Do not commit .env, tokens or .streamlit/secrets.toml. GitHub Actions runs the lightweight mock-based tests. After real local and deployment smoke tests, create a v1.0.0 GitHub release and add your live links.
-
-## 6. Render API deployment
-
-1. Open https://dashboard.render.com and connect your GitHub account.
-2. Select New > Web Service, then the repository, branch main.
-3. Choose Docker runtime and the root Dockerfile. The CMD uses 0.0.0.0 and Render PORT automatically. Alternatively, create a Blueprint from render.yaml.
-4. Use DRONE_API_KEY as an environment variable: generate your own strong value locally with python -c "import secrets; print(secrets.token_urlsafe(32))". A Blueprint generates it automatically.
-5. Set /health as the health-check path. Deploy, then open the assigned URL /health and /docs.
-6. Test an authenticated prediction with X-API-Key via Swagger or the frontend before marking deployment successful.
-
-Render free instances have a small memory limit (512 MB). CPU PyTorch/Ultralytics may exceed that limit during inference, even if /health succeeds. Cold starts may cause slow requests. If inference fails due to RAM, inspect Render logs; use a suitable higher-memory instance or export the model to a lighter inference runtime in a later optimization step. This project does not promise successful free-tier inference. See https://render.com/docs/web-services and https://render.com/pricing.
-
-## 7. Streamlit Community Cloud
-
-1. Open https://share.streamlit.io and connect GitHub.
-2. Deploy the same repository, main branch, entrypoint app.py.
-3. In Advanced settings select Python 3.12, and add secrets:
+The Render service uses the root Dockerfile and listens on the configured `PORT`. Use `/health` for its health check. Set `DRONE_API_KEY` in Render's Environment settings. In Streamlit Community Cloud, set the following in App Settings → Secrets:
 
 ```toml
-DRONE_API_URL = "https://YOUR-RENDER-SERVICE.onrender.com"
-DRONE_API_KEY = "YOUR_RENDER_API_KEY"
+DRONE_API_URL = "https://dronevision-ai.onrender.com"
+DRONE_API_KEY = "YOUR_AUTHORIZED_RENDER_KEY"
 ```
 
-4. Deploy and test the entire upload → API → visualization flow.
-5. Add the actual frontend and backend URLs to this README after the service is live.
+Do not commit actual credentials. Public cloud free-tier instances may experience cold starts, memory constraints and slower inference. A successful health check verifies model-file presence, not prediction readiness.
 
-The root requirements.txt contains frontend packages only. See https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management.
+## Testing and quality assurance
 
-## 8. V2 model upgrade
+```bash
+python -m unittest discover -s tests -v
+```
 
-Keep a backup of the current checkpoint/configs/results. Replace models/best.pt after checking its class mapping, change model_version and image size in configs/inference.json, update evaluation metadata and results/training/results.csv, run tests and the real image smoke test, then push the new version. Do not associate V1 evaluation metrics with V2 weights. The dashboard expects the same metrics JSON schema and CSV metric columns.
+**Verified local result: 10 tests passed.** The tests cover API routes, image validation, authentication, counting, annotation and mock-based inference responses. The actual checkpoint was separately loaded and real image predictions were exported successfully during local testing. The screenshots above document the application and its observed inference output.
 
-## Tests and limitations
+GitHub Actions automates the lightweight tests on pushes and pull requests. Docker build and Render startup were completed successfully; the hosted frontend and API have been deployed.
 
-- API and image processing covered by 10 lightweight unit/integration tests (inference mocked).
-- Real CPU inference, Streamlit UI runtime, Docker image build, GitHub CI, and live deployment still need to be run on the target environment.
-- No tracking, video analysis, calibrated traffic counts or real-time SLA.
-- API key is optional for local development, recommended for deployment; this is a prototype without rate limiting.
-- Dataset licensing terms are not clearly stated in the original VisDrone repository; check permission before commercial use or redistribution. Review Ultralytics model/software licensing (https://www.ultralytics.com/license) before public distribution or commercial use. No new license is asserted over third-party data or weights.
+## Limitations and future development
+
+- V1 was trained on a subset of the full dataset and has limited recall and small-object accuracy.
+- Per-image counts are not multi-frame tracking or calibrated ground-truth traffic measurements.
+- Performance and latency depend on image conditions and hosting resources.
+- Future experiments: full-data fine-tuning, higher input resolution, class imbalance analysis, ONNX-based CPU optimization, video tracking and improved evaluation.
+
+## Dataset, model and image usage
+
+The dataset is credited to the [VisDrone research team](https://github.com/VisDrone/VisDrone-Dataset). Review the dataset's applicable usage terms and [Ultralytics licensing](https://www.ultralytics.com/license) before commercial use or redistribution. Images shown in screenshots should be distributed only if the applicable image rights permit it. No new ownership or license is asserted over third-party data, images or weights.
 
 ## Author
 
-Arif Miah — AI / ML Engineering Portfolio  
-GitHub: https://github.com/arif-miah-ai
+**Arif Miah** — AI / ML Engineering Portfolio
+
+[GitHub](https://github.com/arif-miah-ai) · [LinkedIn](https://www.linkedin.com/in/arif-miahai/) · [Live Project](https://dronevision-ai-p.streamlit.app/)
+
+---
+
+<div align="center">
+
+Built as an end-to-end AI engineering portfolio project.
+
+</div>
