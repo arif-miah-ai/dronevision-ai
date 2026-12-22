@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DRONE_API_KEY: ${DRONE_API_KEY:-}
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    ports: ["8501:8501"]
+    environment:
+      DRONE_API_URL: http://api:8000
+      DRONE_API_KEY: ${DRONE_API_KEY:-}
+    depends_on: [api]

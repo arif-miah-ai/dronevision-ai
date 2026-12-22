@@ -1,0 +1,25 @@
+{
+  "dataset": "VisDrone2019-DET",
+  "training_images": 2000,
+  "validation_images": 548,
+  "test_images": 1610,
+  "epochs": 20,
+  "best_epoch": 19,
+  "imgsz": 640,
+  "validation": {
+    "precision": 0.3347,
+    "recall": 0.25482,
+    "mAP50": 0.21844,
+    "mAP50-95": 0.11975
+  },
+  "test": {
+    "mAP50": 0.183,
+    "precision": null,
+    "recall": null,
+    "mAP50-95": null
+  },
+  "provenance": {
+    "validation": "training/results.csv, epoch 19",
+    "test": "test_evaluation/BoxPR_curve.svg (rounded to 18.3%)"
+  }
+}

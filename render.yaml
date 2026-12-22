@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: dronevision-ai-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DRONE_API_KEY
+        generateValue: true

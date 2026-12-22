@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.streamlit/secrets.toml
+.vscode/
+.pytest_cache/
+data/
+runs/
+# Dataset-derived images retained privately; don't push without rights.
+results/sample_predictions/
+results/training/*.jpg
+results/test_evaluation/*.jpg
+models/last.pt
+smoke_prediction.jpg

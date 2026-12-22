@@ -1,0 +1,13 @@
+{
+  "model_path": "models/best.pt",
+  "model_version": "v1",
+  "architecture": "YOLO11n",
+  "imgsz": 640,
+  "confidence": 0.25,
+  "iou": 0.7,
+  "max_det": 300,
+  "device": "cpu",
+  "threads": 2,
+  "max_upload_mb": 8,
+  "max_pixels": 16000000
+}

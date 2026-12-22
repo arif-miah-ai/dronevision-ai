@@ -1,0 +1,2 @@
+# Training notebook
+The original Colab notebook was not present in the supplied archive. The exact recorded V1 arguments are retained in results/training/args.yaml and training history in results/training/results.csv. The dataset was a seeded 2,000-image subset of VisDrone2019-DET, trained in Colab with YOLO11n. No training notebook is represented as the original. Keep your original version1.ipynb and version2.ipynb here if desired.
